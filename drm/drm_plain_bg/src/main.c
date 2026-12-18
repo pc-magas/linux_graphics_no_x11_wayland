@@ -31,41 +31,67 @@ int main(int argc, char **argv)
     printf("DRM Device: %s\n", device);
     printf("Connectors found: %d\n\n", resources->count_connectors);
 
+    drm_output *outputs = calloc(resources->count_connectors, sizeof(*outputs));
+    
+    if (!outputs) { 
+        close(fd);
+        return EXIT_FAILURE;    
+    }
+
+    unsigned int num_outputs = 0;
+
     uint32_t used_crtcs[resources->count_crtcs];
     unsigned int num_used_crtcs = 0;
 
 
     /* Enumerate connectors */
     for (int i = 0; i < resources->count_connectors; i++) {
-
         uint32_t connector_id = resources->connectors[i];
 
-        drmModeConnector *connector =
-            drmModeGetConnector(fd, connector_id);
-
+        drmModeConnector *connector = drmModeGetConnector(fd, connector_id);
         if (!connector) {
-            fprintf(stderr,"Cannot get connector %u\n",connector_id);
-            continue;
-        }
-      
-        if (connector->connection != DRM_MODE_CONNECTED){
+            fprintf(stderr, "Cannot get connector %u\n", connector_id);
             continue;
         }
 
-       
-        uint32_t crtc_id = modeset_find_crtc(fd, resources, connector, used_crtcs, num_used_crtcs);
+        if (connector->connection != DRM_MODE_CONNECTED ||
+            connector->count_modes == 0) {
+            drmModeFreeConnector(connector);
+            continue;
+        }
 
+        uint32_t crtc_id = modeset_find_crtc(fd, resources, connector,
+                                            used_crtcs, num_used_crtcs);
         if (crtc_id == 0) {
-            fprintf(stderr, "Cannot find suitable CRTC\n");
-            return -1;
+            fprintf(stderr, "Cannot find suitable CRTC for connector %u\n",
+                    connector_id);
+            drmModeFreeConnector(connector);
+            continue;
         }
 
-        /* Reserve this CRTC for subsequent connectors. */
-        used_crtcs[num_used_crtcs++] = crtc_id;
-
-        printf("CRTC id %d\n",crtc_id);
+        drm_output out = {0};
+        out.connector_id = connector_id;
+        out.crtc_id      = crtc_id;
+        out.mode         = connector->modes[0];
+        out.buf          = buffer_create_for_connector(fd, connector);
 
         drmModeFreeConnector(connector);
+
+        if (out.buf.map == NULL) {
+            fprintf(stderr, "Buffer creation failed for connector %u\n", connector_id);
+            continue;
+        }
+
+        if (drm_output_enable(fd, &out) < 0) {
+            fprintf(stderr, "Cannot enable connector %u\n", connector_id);
+            drm_output_destroy(fd, &out);
+            continue;
+        }
+
+        outputs[num_outputs++] = out;
+        used_crtcs[num_used_crtcs++] = crtc_id;
+
+        printf("Connector %u -> CRTC %u\n", connector_id, crtc_id);
     }
 
     drmModeFreeResources(resources);

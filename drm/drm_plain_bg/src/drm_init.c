@@ -52,32 +52,31 @@ uint32_t modeset_find_crtc(int fd, drmModeRes *res, drmModeConnector *conn, uint
     return 0;
 }
 
-// Buffer initialization
 
-int displayInit( int drm_fd, uint32_t crtc_id, uint32_t connector_id, drmModeModeInfo *mode, uint32_t handle, uint32_t pitch, uint32_t *fb_id)
+int drm_output_enable(int drm_fd, drm_output *out)
 {
-    int ret = drmModeAddFB(drm_fd,mode->hdisplay,mode->vdisplay,24,32,pitch,handle,fb_id);
-
+    int ret = drmModeAddFB(drm_fd,
+                           out->mode.hdisplay,
+                           out->mode.vdisplay,
+                           24, 32,
+                           out->buf.pitch,
+                           out->buf.handle,
+                           &out->fb_id);
     if (ret != 0) {
         perror("drmModeAddFB");
         return -1;
     }
 
-    ret = drmModeSetCrtc(
-        drm_fd,
-        crtc_id,
-        *fb_id,
-        0,
-        0,
-        &connector_id,
-        1,
-        mode
-    );
-
+    ret = drmModeSetCrtc(drm_fd,
+                         out->crtc_id,
+                         out->fb_id,
+                         0, 0,
+                         &out->connector_id, 1,
+                         &out->mode);
     if (ret != 0) {
         perror("drmModeSetCrtc");
-        drmModeRmFB(drm_fd, *fb_id);
-        *fb_id = 0;
+        drmModeRmFB(drm_fd, out->fb_id);
+        out->fb_id = 0;
         return -1;
     }
 
@@ -89,6 +88,7 @@ static void destroy_dumb(int fd, uint32_t handle){
     drmIoctl(fd, DRM_IOCTL_MODE_DESTROY_DUMB, &dreq);
 }
 
+// Buffer initialization
 drm_buffer buffer_create_for_connector(int drm_fd, drmModeConnector *connector){
 
     drm_buffer buf = {0};
@@ -137,4 +137,30 @@ drm_buffer buffer_create_for_connector(int drm_fd, drmModeConnector *connector){
     memset(buf.map, 0, buf.size);
 
     return buf;
+}
+
+void drm_output_destroy(int drm_fd, drm_output *out)
+{
+    if (!out)
+        return;
+
+    /* 1. Stop scanout / remove the framebuffer */
+    if (out->fb_id) {
+        drmModeRmFB(drm_fd, out->fb_id);
+        out->fb_id = 0;
+    }
+
+    /* 2. Unmap the dumb buffer */
+    if (out->buf.map && out->buf.map != MAP_FAILED) {
+        munmap(out->buf.map, out->buf.size);
+        out->buf.map = NULL;
+    }
+
+    /* 3. Free the dumb buffer (GEM handle) */
+    if (out->buf.handle) {
+        destroy_dumb(drm_fd, out->buf.handle);
+        out->buf.handle = 0;
+    }
+
+    memset(out, 0, sizeof(*out));
 }
