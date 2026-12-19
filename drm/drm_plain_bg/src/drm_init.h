@@ -1,6 +1,17 @@
 #ifndef DRM_INIT_H
 #define DRM_INIT_H
 
+#include <stddef.h>
+#include <stdio.h>
+#include <stdint.h>
+#include <string.h>
+#include <sys/mman.h>
+#include <xf86drm.h>
+#include <xf86drmMode.h>
+#include <drm.h>
+#include <drm_mode.h>
+
+
 typedef struct drm_buffer {
     void    *map;
     uint32_t handle;

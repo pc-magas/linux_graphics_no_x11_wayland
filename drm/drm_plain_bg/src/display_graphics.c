@@ -1,11 +1,9 @@
 #include "display_graphics.h"
 #include <stdint.h>
-#include <string.h>
+
 
 void framebuffer_fill(drm_output *out, uint32_t color)
 {
-    uint32_t *pixels = (uint32_t *)out->buf.map;
-
     unsigned int width = out->mode.hdisplay;
     unsigned int height = out->mode.vdisplay;
 

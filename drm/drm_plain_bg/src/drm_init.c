@@ -1,12 +1,4 @@
-#include <stddef.h>
-#include <stdio.h>
-#include <stdint.h>
-#include <string.h>
-#include <sys/mman.h>
-#include <xf86drm.h>
-#include <xf86drmMode.h>
-#include <drm.h>
-#include <drm_mode.h>
+
 
 #include "drm_init.h"
 
