@@ -85,6 +85,8 @@ int main(int argc, char **argv)
             continue;
         }
 
+        framebuffer_fill(&out,color);
+
         if (drm_output_enable(fd, &out) < 0) {
             fprintf(stderr, "Cannot enable connector %u\n", connector_id);
             drm_output_destroy(fd, &out);
@@ -94,10 +96,10 @@ int main(int argc, char **argv)
         outputs[num_outputs++] = out;
         used_crtcs[num_used_crtcs++] = crtc_id;
 
-        framebuffer_fill(&out,color);
-
         printf("Connector %u -> CRTC %u\n", connector_id, crtc_id);
     }
+
+    while(true){}
 
     drmModeFreeResources(resources);
     close(fd);
