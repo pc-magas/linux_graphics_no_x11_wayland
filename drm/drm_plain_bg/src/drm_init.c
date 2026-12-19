@@ -52,37 +52,6 @@ uint32_t modeset_find_crtc(int fd, drmModeRes *res, drmModeConnector *conn, uint
     return 0;
 }
 
-
-int drm_output_enable(int drm_fd, drm_output *out)
-{
-    int ret = drmModeAddFB(drm_fd,
-                           out->mode.hdisplay,
-                           out->mode.vdisplay,
-                           24, 32,
-                           out->buf.pitch,
-                           out->buf.handle,
-                           &out->fb_id);
-    if (ret != 0) {
-        perror("drmModeAddFB");
-        return -1;
-    }
-
-    ret = drmModeSetCrtc(drm_fd,
-                         out->crtc_id,
-                         out->fb_id,
-                         0, 0,
-                         &out->connector_id, 1,
-                         &out->mode);
-    if (ret != 0) {
-        perror("drmModeSetCrtc");
-        drmModeRmFB(drm_fd, out->fb_id);
-        out->fb_id = 0;
-        return -1;
-    }
-
-    return 0;
-}
-
 static void destroy_dumb(int fd, uint32_t handle){
     struct drm_mode_destroy_dumb dreq = { .handle = handle };
     drmIoctl(fd, DRM_IOCTL_MODE_DESTROY_DUMB, &dreq);
@@ -139,6 +108,37 @@ drm_buffer buffer_create_for_connector(int drm_fd, drmModeConnector *connector){
     return buf;
 }
 
+
+int drm_output_enable(int drm_fd, drm_output *out)
+{
+    int ret = drmModeAddFB(drm_fd,
+                           out->mode.hdisplay,
+                           out->mode.vdisplay,
+                           24, 32,
+                           out->buf.pitch,
+                           out->buf.handle,
+                           &out->fb_id);
+    if (ret != 0) {
+        perror("drmModeAddFB");
+        return -1;
+    }
+
+    ret = drmModeSetCrtc(drm_fd,
+                         out->crtc_id,
+                         out->fb_id,
+                         0, 0,
+                         &out->connector_id, 1,
+                         &out->mode);
+    if (ret != 0) {
+        perror("drmModeSetCrtc");
+        drmModeRmFB(drm_fd, out->fb_id);
+        out->fb_id = 0;
+        return -1;
+    }
+
+    return 0;
+}
+
 void drm_output_destroy(int drm_fd, drm_output *out)
 {
     if (!out)
@@ -164,3 +164,4 @@ void drm_output_destroy(int drm_fd, drm_output *out)
 
     memset(out, 0, sizeof(*out));
 }
+

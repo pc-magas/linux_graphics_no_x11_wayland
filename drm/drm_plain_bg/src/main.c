@@ -7,6 +7,8 @@
 #include <xf86drmMode.h>
 
 #include "drm_init.h"
+#include "display_graphics.h"
+
 
 int main(int argc, char **argv)
 {
@@ -43,6 +45,7 @@ int main(int argc, char **argv)
     uint32_t used_crtcs[resources->count_crtcs];
     unsigned int num_used_crtcs = 0;
 
+    uint32_t color = rgb(255,182,193);
 
     /* Enumerate connectors */
     for (int i = 0; i < resources->count_connectors; i++) {
@@ -90,6 +93,8 @@ int main(int argc, char **argv)
 
         outputs[num_outputs++] = out;
         used_crtcs[num_used_crtcs++] = crtc_id;
+
+        framebuffer_fill(&out,color);
 
         printf("Connector %u -> CRTC %u\n", connector_id, crtc_id);
     }
