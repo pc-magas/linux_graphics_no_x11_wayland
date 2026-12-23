@@ -9,12 +9,14 @@ void framebuffer_fill(drm_output *out, uint32_t color)
 
     unsigned int pitch = out->buf.pitch;
 
-    for (unsigned int y = 0; y < height; y++) {
-        uint32_t *row = (uint32_t *)((uint8_t *)out->buf.map + y * pitch);
+    uint32_t *first_row = out->buf.map;
 
-        for (unsigned int x = 0; x < width; x++) {
-            row[x] = color;
-        }
+    for (unsigned int x = 0; x < width; x++) {
+        first_row[x] = color;
+    }
+
+    for (unsigned int y = 1; y < height; y++) {
+        memcpy((uint8_t *)out->buf.map + y * pitch, first_row, width * sizeof(uint32_t));
     }
 }
 
