@@ -72,6 +72,8 @@ int main(int argc, char **argv)
             continue;
         }
 
+        used_crtcs[num_used_crtcs++] = crtc_id;
+
         drm_output out = {0};
         out.connector_id = connector_id;
         out.crtc_id      = crtc_id;
@@ -94,7 +96,6 @@ int main(int argc, char **argv)
         }
 
         outputs[num_outputs++] = out;
-        used_crtcs[num_used_crtcs++] = crtc_id;
 
         printf("Connector %u -> CRTC %u\n", connector_id, crtc_id);
     }
